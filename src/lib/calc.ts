@@ -88,11 +88,20 @@ export function calcDose(drug: Drug, ageMonths: number, weightKg: number, concId
       dailyText: `الإجمالي اليومي: ${fmt(roundMl(dayMg / conc.mgPerMl))} مل (${fmt(dayMg)} ملغ)` };
   }
 
-  // mgkg-day (a concentration may override the daily division, e.g. Augmentin 156 vs 457)
+  if (r.kind === "mlkg-day") {
+    const dayMl = Math.min(r.typ * weightKg, r.maxDayMl);
+    const dayLow = Math.min(r.low * weightKg, r.maxDayMl), dayHigh = Math.min(r.high * weightKg, r.maxDayMl);
+    const ml = roundMl(dayMl / r.perDay), mlLow = roundMl(dayLow / r.perDay), mlHigh = roundMl(dayHigh / r.perDay);
+    return { allowed: true, headline: `${fmt(ml)} مل`, doseMl: ml, perDay: r.perDay, freqText: freqText(r.perDay),
+      rangeText: mlLow !== mlHigh ? `المدى: ${fmt(mlLow)} – ${fmt(mlHigh)} مل في اليوم` : undefined,
+      dailyText: `الإجمالي اليومي: ${fmt(roundMl(dayMl))} مل` };
+  }
+  // mgkg-day (a concentration may override the daily division and the dose range, e.g. Augmentin ES-600)
   const perDay = conc.perDay ?? r.perDay;
-  const dayTyp = Math.min(r.typ * weightKg, r.maxDayMg ?? Infinity);
-  const dayLow = Math.min(r.low * weightKg, r.maxDayMg ?? Infinity);
-  const dayHigh = Math.min(r.high * weightKg, r.maxDayMg ?? Infinity);
+  const dv = conc.dose ?? r;
+  const dayTyp = Math.min(dv.typ * weightKg, r.maxDayMg ?? Infinity);
+  const dayLow = Math.min(dv.low * weightKg, r.maxDayMg ?? Infinity);
+  const dayHigh = Math.min(dv.high * weightKg, r.maxDayMg ?? Infinity);
   const doseMg = dayTyp / perDay;
   const ml = roundMl(doseMg / conc.mgPerMl);
   const mlLow = roundMl(dayLow / perDay / conc.mgPerMl), mlHigh = roundMl(dayHigh / perDay / conc.mgPerMl);
