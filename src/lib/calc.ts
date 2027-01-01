@@ -88,14 +88,15 @@ export function calcDose(drug: Drug, ageMonths: number, weightKg: number, concId
       dailyText: `الإجمالي اليومي: ${fmt(roundMl(dayMg / conc.mgPerMl))} مل (${fmt(dayMg)} ملغ)` };
   }
 
-  // mgkg-day
+  // mgkg-day (a concentration may override the daily division, e.g. Augmentin 156 vs 457)
+  const perDay = conc.perDay ?? r.perDay;
   const dayTyp = Math.min(r.typ * weightKg, r.maxDayMg ?? Infinity);
   const dayLow = Math.min(r.low * weightKg, r.maxDayMg ?? Infinity);
   const dayHigh = Math.min(r.high * weightKg, r.maxDayMg ?? Infinity);
-  const doseMg = dayTyp / r.perDay;
+  const doseMg = dayTyp / perDay;
   const ml = roundMl(doseMg / conc.mgPerMl);
-  const mlLow = roundMl(dayLow / r.perDay / conc.mgPerMl), mlHigh = roundMl(dayHigh / r.perDay / conc.mgPerMl);
-  const res: DoseResult = { allowed: true, headline: `${fmt(ml)} مل`, doseMl: ml, perDay: r.perDay, freqText: freqText(r.perDay),
+  const mlLow = roundMl(dayLow / perDay / conc.mgPerMl), mlHigh = roundMl(dayHigh / perDay / conc.mgPerMl);
+  const res: DoseResult = { allowed: true, headline: `${fmt(ml)} مل`, doseMl: ml, perDay, freqText: freqText(perDay),
     rangeText: mlLow !== mlHigh ? `المدى الآمن: ${fmt(mlLow)} – ${fmt(mlHigh)} مل في الجرعة` : undefined,
     dailyText: `الإجمالي اليومي: ${fmt(roundMl(dayTyp / conc.mgPerMl))} مل (${fmt(dayTyp)} ملغ)` };
   if (courseDays && drug.courseDays?.length) {
